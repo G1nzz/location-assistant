@@ -36,8 +36,13 @@ def main():
     assert 'runtimeStarted' not in signing
     assert runtime.index('minimuxer.core.stop()') < runtime.index('startMinimuxer(pairingFile: pairing)')
     signin = read('SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift')
-    cached = signin[signin.index('if var session = AuthManager.shared.session'):signin.index('} else {\n                authResult =')]
-    assert 'if !self.skipDeviceRegistration' in cached and 'registerCurrentDevice' in cached
+    assert 'AssistantLocalKeychain.migrateIfNeeded()' in signin
+    assert 'loadActiveCertificate()' in signin and 'signOut(keepCertificate: true)' in signin
+    bridge = read('AltStore/Managing Apps/AssistantAppManagerBridge.swift')
+    assert 'RefreshGroup(dbContext: dbContext)' in bridge
+    assert 'dbContext: dbContext' in bridge and 'existingObject(with: objectID)' in bridge
+    session_source = read('AltStore/LocationAssistant/AssistantSession.swift')
+    assert '错误域：\\(ns.domain)' in session_source
     session = read('AltStore/LocationAssistant/AssistantSession.swift')
     start = body(session, 'func start(_ coordinate:')
     assert start.index('try await prepareDeveloperServices(ip: ip)') < start.index('setNeedsClear(true)') < start.index('AssistantNative.set(')

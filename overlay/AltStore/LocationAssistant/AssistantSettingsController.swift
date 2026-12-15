@@ -61,7 +61,7 @@ final class AssistantSettingsController: UITableViewController, UIDocumentPicker
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "未知"
             show("脱敏诊断", "App：\(version)\n系统：\(UIDevice.current.systemVersion)\n设备类型：\(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")\n操作进行中：\(session.busy ? "是" : "否")\n可能遗留模拟：\(session.needsClear ? "是" : "否")\n\n最近失败：\n\(session.lastDiagnostic)\n\n不包含账号、UDID、配对内容、IP 或位置收藏。")
         case 5:
-            show("开源声明", "基于 SideStore 0.7.0-alpha 与 StikDebug 3.1.13，保留 AGPL-3.0 许可证及原作者声明。\n\nSideStore：github.com/SideStore/SideStore\nStikDebug：github.com/StikDebug/StikDebug\n\n对应源码与依赖说明随安装包提供，详见仓库 THIRD_PARTY_NOTICES.md。")
+            show("开源声明", "基于 SideStore 与 StikDebug 3.1.13，保留 AGPL-3.0 许可证及原作者声明。\n\nSideStore：github.com/SideStore/SideStore\nStikDebug：github.com/StikDebug/StikDebug\n\n对应源码与依赖说明随安装包提供，详见仓库 THIRD_PARTY_NOTICES.md。")
         case 6:
             guard session.needsClear else { show("无需重置", "当前没有遗留模拟的记录。"); return }
             guard session.activeCoordinate == nil else { show("模拟仍在运行", "请先点击定位页的清除模拟定位。"); return }

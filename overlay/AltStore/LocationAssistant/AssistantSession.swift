@@ -397,6 +397,11 @@ final class AssistantSession: NSObject, ObservableObject, CLLocationManagerDeleg
         }
         let ns = error as NSError
         let authenticationCode = AssistantFailureClassifier.authenticationCode(in: ns)
-        return AssistantErrorPresentation.describe(domain: ns.domain, code: ns.code, authenticationCode: authenticationCode)
+        let message = AssistantErrorPresentation.describe(domain: ns.domain, code: ns.code, authenticationCode: authenticationCode)
+        // The previous version hid the NSError domain and reduced every unknown
+        // framework failure to the same "code 3" message. Keep the domain (which
+        // contains no account, pairing, token, or location data) so OS/API
+        // compatibility failures can be distinguished on the affected device.
+        return "\(message)\n错误域：\(ns.domain)"
     }
 }

@@ -1,18 +1,18 @@
 {
   "sidestore": {
     "repository": "https://github.com/SideStore/SideStore",
-    "tag": "0.7.0-alpha",
-    "commit": "6032424a0e56c1c319762e786099bdd9186a238b"
+    "commit": "613382511840fe3a8bcbb604eeb16edee492ce8e",
+    "ref": "develop"
   },
   "dependencies": [
     {
       "repository": "SideStore/SideSign",
-      "commit": "a731c0d5a9a6617c7b385ae493e07ffb7f81cd5d",
+      "commit": "752d1ef602aa792a432ffa1e71646dc1ecf7363c",
       "path": "Dependencies/SideSign"
     },
     {
       "repository": "SideStore/minimuxer",
-      "commit": "98c3c79982f813878e922ab42f9545314a700f0c",
+      "commit": "f7799c48a95a09ec4c94a8df58b0a55e0d8bb2bb",
       "path": "Dependencies/minimuxer"
     }
   ],
@@ -25,24 +25,18 @@
   "patches": [
     {
       "repository": "SideStore/SideSign",
-      "upstream_commit": "752d1ef602aa792a432ffa1e71646dc1ecf7363c",
-      "path": "Sources/DeveloperPortal/Authentication.swift",
-      "sha256": "590f1af0b5e6393a7cd51d6e5c02a94e8f3d22b3ff82e2a463a13912a3f166f4"
-    },
-    {
-      "repository": "SideStore/SideSign",
       "path": "Sources/Anisette/AnisetteSocketDeadline.swift",
       "description": "Local review patch: bounded/cancellable WebSocket provisioning",
-      "sha256": "f7db74011cc4ca8e2f252def3704cc2b6506be53f340e85e77599bd78903ff8a"
+      "sha256": "c391d5875ed14d0f2c84ffa140d7374fda5a959127f0b6f16ba7e240a784ae0d"
     },
     {
       "repository": "SideStore/SideSign",
       "path": "Sources/Anisette/RemoteAnisetteDataProvider.swift",
       "description": "Local review patch: bounded/cancellable WebSocket provisioning",
-      "sha256": "9d53a88676d5d3adea2e0a40208e0bb6b35401ca249471bbb9a79837f30dd313"
+      "sha256": "5798f5d32510e93fa9589c953e5dd0517b29963e03e93b003d32cd4f25f4efe7"
     }
   ],
-  "swiftpm_resolved_sha256": "92710a8c8d97cf6e241d6ebf1b72f5b77ea2eeaa5d7d29bfe4dcf9c659c2f2ee",
+  "swiftpm_resolved_sha256": "6d7132654332f9ba8c22dcf5cb79d8f1016f532a9e89cc4bba1e87bac27cfadc",
   "developer_disk_image": {
     "repository": "doronz88/DeveloperDiskImage",
     "commit": "6eae353ae694bda1c421d4a3eee5459ae59c99a1",
