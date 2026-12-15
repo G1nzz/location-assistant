@@ -19,7 +19,7 @@ FILES = [
     "AltStore/Intents/Legacy/IntentHandler.swift",
     "AltStore/Resources/ReleaseEntitlements.plist", "AltWidget/Resources/ReleaseEntitlements.plist",
     "AltStore/TabBarController.swift", "AltStore/AppDelegate.swift",
-    "AltStore/Managing Apps/AppManager.swift", "AltStore/Info.plist",
+    "AltStore/Managing Apps/AssistantAppManagerBridge.swift", "AltStore/Info.plist",
     "AltStore.xcodeproj/project.pbxproj", "Build.xcconfig",
     "Vendor/idevice/idevice.h", "Vendor/idevice/module.modulemap", "Vendor/StikDebug-LICENSE",
     "LICENSE", "THIRD_PARTY_NOTICES.md", "upstream-lock.json",

@@ -390,13 +390,18 @@ final class AssistantSession: NSObject, ObservableObject, CLLocationManagerDeleg
             case .noVPN, .invalidVPN, .noDevice, .notReachable, .minimuxerNotStarted:
                 return "续签的设备连接未就绪。请检查 Wi-Fi、LocalDevVPN 及本设备配对；登录服务检查不能代替此连接检查。"
             case .noConnection: return "续签前需要连接 Wi-Fi，并连接 LocalDevVPN。"
-            case .certificateRevoked, .certificateExpired, .certificateChanged:
+            case .certificateRevoked, .certificateExpired:
                 return "当前安装签名与有效签名证书不一致或已失效。请保留 App 和数据，使用电脑覆盖签名安装；不会自动撤销证书。"
             default: break
             }
         }
         let ns = error as NSError
         let authenticationCode = AssistantFailureClassifier.authenticationCode(in: ns)
-        return AssistantErrorPresentation.describe(domain: ns.domain, code: ns.code, authenticationCode: authenticationCode)
+        let message = AssistantErrorPresentation.describe(domain: ns.domain, code: ns.code, authenticationCode: authenticationCode)
+        // The previous version hid the NSError domain and reduced every unknown
+        // framework failure to the same "code 3" message. Keep the domain (which
+        // contains no account, pairing, token, or location data) so OS/API
+        // compatibility failures can be distinguished on the affected device.
+        return "\(message)\n错误域：\(ns.domain)"
     }
 }

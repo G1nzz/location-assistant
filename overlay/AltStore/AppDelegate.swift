@@ -19,13 +19,13 @@ extension AppDelegate
     nonisolated static let openPatreonSettingsDeepLinkNotification = Notification.Name(Bundle.Info.appbundleIdentifier + ".OpenPatreonSettingsDeepLinkNotification")
     nonisolated static let importAppDeepLinkNotification = Notification.Name(Bundle.Info.appbundleIdentifier + ".ImportAppDeepLinkNotification")
     nonisolated static let addSourceDeepLinkNotification = Notification.Name(Bundle.Info.appbundleIdentifier + ".AddSourceDeepLinkNotification")
-    
+
     nonisolated static let appBackupDidFinish = Notification.Name(Bundle.Info.appbundleIdentifier + ".AppBackupDidFinish")
-    
+
     nonisolated static let importAppDeepLinkURLKey = "fileURL"
     nonisolated static let appBackupResultKey = "result"
     nonisolated static let addSourceDeepLinkURLKey = "sourceURL"
-    
+
     static func dumpSideBackupLogsIfNeeded() async {
         await Task.detached {
             for appGroup in Bundle.main.appGroups {
@@ -41,9 +41,9 @@ extension AppDelegate
                         } else {
                             debugLog("""
                             [SideBackup Logs (\(appGroup))]
-                            
+
                             \(logContents.trimmingCharacters(in: .whitespacesAndNewlines))
-                            
+
                             [SideBackup Logs End]
                             """)
                         }
@@ -62,12 +62,12 @@ extension AppDelegate
 final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
-    
+
     #if !os(tvOS)
     private let intentHandler = IntentHandler()
     private let viewAppIntentHandler = ViewAppIntentHandler()
     #endif
-    
+
     public let consoleLog = ConsoleLog()
 
     // Holds an imported .ipa URL when the app isn't active yet (cold launch),
@@ -83,7 +83,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Warning: this affects all screens through out the app, and basically overrides storyboard
         let stackViewAppearance = UIStackView.appearance(whenContainedInInstancesOf: [UINavigationBar.self])
         stackViewAppearance.spacing = -8        // adjust as needed
-        
+
         let dateFormatter = DateFormatter()
         dateFormatter.dateStyle = .medium
         dateFormatter.timeStyle = .medium
@@ -104,9 +104,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
         // register crash handler
         setupCrashHandler()
-        
+
         UNUserNotificationCenter.current().delegate = self
-        
+
         debugLog("===================================================")
         debugLog("|               App is Starting up                |")
         debugLog("===================================================")
@@ -118,12 +118,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         debugLog("===================================================")
         debugLog("\n")
 
-        
+
         #if DEBUG
         UserDefaults.enableGlobalLogging()
 //        UserDefaults.dumpAllSettingsOnBoot()
         #endif
-        
+
         // Register default settings before doing anything else.
         UserDefaults.registerDefaults()
         syncMinimuxerBackendFromUserDefaults()
@@ -136,53 +136,30 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Override point for customization after application launch.
 //        UserDefaults.standard.setValue(true, forKey: "com.apple.CoreData.MigrationDebug")
 //        UserDefaults.standard.setValue(true, forKey: "com.apple.CoreData.SQLDebug")
-        
 
-        // Authentication services are queried only during explicit signing actions.
 
-        // Recreate Database if requested
-        // NOTE: Userdefaults are local to the SideStore.app sandbox and are not shared
-        if UserDefaults.standard.recreateDatabaseOnNextStart{
-            // reset the state
-            UserDefaults.standard.recreateDatabaseOnNextStart = false
-            
-            // re-create database
-            DatabaseManager.recreateDatabase()
-        }
-        
-        
-        // Minimuxer starts on demand in AssistantSigningCoordinator.
+        // Location-only startup must not initialize SideStore's signing database,
+        // contact account services, import backups, or run account maintenance.
 
-        let isFirstLaunch = (UserDefaults.standard.firstLaunch == nil)
-        if isFirstLaunch
-        {
-            UserDefaults.standard.firstLaunch = Date()
-        }
-        
-        // Signing database and maintenance are initialized only on explicit signing actions.
-        
         self.setTintColor()
-        // No store-image disk cache is required by the assistant UI.
+        // The assistant UI does not load remote store artwork.
 
-        SecureValueTransformer.register()        
-        
-        UserDefaults.standard.preferredServerID = Bundle.main.object(forInfoDictionaryKey: Bundle.Info.serverID) as? String
-        
+        SecureValueTransformer.register()
+
         #if DEBUG && targetEnvironment(simulator)
         UserDefaults.standard.isDebugModeEnabled = true
         #endif
-        
-        // Self refresh is manual; do not schedule upstream background app refresh.
-        
+
+        // Self-refresh is only available from the explicit in-app signing flow.
+
         return true
     }
-    
+
     func applicationDidEnterBackground(_ application: UIApplication)
     {
         guard DatabaseManager.shared.isStarted else { return }
-        // The signing database may never have been opened in a location-only session.
         guard let oneMonthAgo = Calendar.current.date(byAdding: .month, value: -1, to: Date()) else { return }
-        
+
         let midnightOneMonthAgo = Calendar.current.startOfDay(for: oneMonthAgo)
         Task.detached(priority: .background) {
             do
@@ -194,13 +171,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                 debugLog("[SideStore] Failed to purge logged errors before \(midnightOneMonthAgo). \(error)")
             }
         }
-             
+
     }
 
     func applicationWillEnterForeground(_ application: UIApplication)
     {
-        // The location page is independent of signing reconciliation.
-        // Signing preparation reads the installed app only when requested.
+        // Installed app reconciliation runs only when the user requests signing.
     }
 
     func applicationDidBecomeActive(_ application: UIApplication)
@@ -215,7 +191,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     {
         return self.open(url)
     }
-    
+
     #if !os(tvOS)
     func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any?
     {
@@ -227,7 +203,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
     #endif
-    
+
     func applicationWillTerminate(_ application: UIApplication) {
         // Stop console logging and clean up resources
         debugLog("\n ")
@@ -248,7 +224,7 @@ extension AppDelegate
         // Use this method to select a configuration to create the new scene with.
         return UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
     }
-    
+
     func application(_ application: UIApplication, didDiscardSceneSessions sceneSessions: Set<UISceneSession>)
     {
         // Called when the user discards a scene session.
@@ -263,18 +239,18 @@ private extension AppDelegate
     {
         self.window?.tintColor = .altPrimary
     }
-    
+
     func prepareImageCache()
     {
         // Avoid caching responses twice.
         DataLoader.sharedUrlCache.diskCapacity = 0
-        
+
         let pipeline = ImagePipeline { configuration in
             do
             {
                 let dataCache = try DataCache(name: "io.sidestore.Nuke")
                 dataCache.sizeLimit = 512 * 1024 * 1024 // 512MB
-                
+
                 configuration.dataCache = dataCache
             }
             catch
@@ -282,16 +258,19 @@ private extension AppDelegate
                 debugLog("[AppDelegate] Failed to create image disk cache. Falling back to URL cache. \(error.localizedDescription)")
             }
         }
-        
+
         ImagePipeline.shared = pipeline
-        
+
         if let dataCache = ImagePipeline.shared.configuration.dataCache as? DataCache
         {
             debugLog("[AppDelegate] Current image cache size: \(dataCache.totalSize.formatted(.byteCount(style: .file)))")
         }
     }
-    
-    func open(_ url: URL) -> Bool { false }
+
+    func open(_ url: URL) -> Bool
+    {
+        false
+    }
 }
 
 extension AppDelegate
@@ -301,35 +280,33 @@ extension AppDelegate
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { (success, error) in
             // no-op
         }
-        
+
         #if DEBUG && targetEnvironment(simulator)
         UIApplication.shared.registerForRemoteNotifications()
         #endif
     }
-    
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data)
     {
         let tokenParts = deviceToken.map { data -> String in
             return String(format: "%02.2hhx", data)
         }
-        
+
         let token = tokenParts.joined()
         #if DEBUG
         debugLog("[AppDelegate] Apple Push Notification(APN) Token: \(token)")
         #endif
     }
-    
+
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void)
     {
         self.application(application, performFetchWithCompletionHandler: completionHandler)
     }
-    
+
     func application(_ application: UIApplication, performFetchWithCompletionHandler backgroundFetchCompletionHandler: @escaping (UIBackgroundFetchResult) -> Void)
     {
-        // Assistant v1 only refreshes on explicit user action, after clearing location.
         backgroundFetchCompletionHandler(.noData)
         return
-
     }
 
     func performBackgroundFetch(backgroundFetchCompletionHandler: @escaping (UIBackgroundFetchResult) -> Void,
@@ -341,15 +318,15 @@ extension AppDelegate
             case .failure: backgroundFetchCompletionHandler(.failed)
             case .success: backgroundFetchCompletionHandler(.newData)
             }
-            
+
             if !UserDefaults.standard.isBackgroundRefreshEnabled
             {
                 refreshAppsCompletionHandler(.success([:]))
             }
         }
-        
+
         guard UserDefaults.standard.isBackgroundRefreshEnabled else { return }
-        
+
         let context = DatabaseManager.shared.persistentContainer.newBackgroundContext()
         let installedApps = InstalledApp.fetchAppsForBackgroundRefresh(in: context)
         _ = try? AppManager.shared.backgroundRefresh(installedApps, completionHandler: refreshAppsCompletionHandler)
@@ -364,65 +341,65 @@ private extension AppDelegate
             do
             {
                 let (sources, context) = try result.get()
-                
+
                 let previousUpdatesFetchRequest = InstalledApp.supportedUpdatesFetchRequest() as! NSFetchRequest<NSFetchRequestResult>
                 previousUpdatesFetchRequest.includesPendingChanges = false
                 previousUpdatesFetchRequest.resultType = .dictionaryResultType
                 previousUpdatesFetchRequest.propertiesToFetch = [#keyPath(InstalledApp.bundleIdentifier),
                                                                  #keyPath(InstalledApp.storeApp.latestSupportedVersion.version),
                                                                  #keyPath(InstalledApp.storeApp.latestSupportedVersion._buildVersion)]
-                
+
                 let previousNewsItemsFetchRequest = NewsItem.fetchRequest() as NSFetchRequest<NSFetchRequestResult>
                 previousNewsItemsFetchRequest.includesPendingChanges = false
                 previousNewsItemsFetchRequest.resultType = .dictionaryResultType
                 previousNewsItemsFetchRequest.propertiesToFetch = [#keyPath(NewsItem.identifier)]
-                
+
                 let previousUpdates = try context.fetch(previousUpdatesFetchRequest) as! [[String: String]]
                 let previousNewsItems = try context.fetch(previousNewsItemsFetchRequest) as! [[String: String]]
-                
+
                 try context.save()
-                
-                
-                
+
+
+
                 let updatesFetchRequest = InstalledApp.supportedUpdatesFetchRequest()
                 let newsItemsFetchRequest = NewsItem.fetchRequest() as NSFetchRequest<NewsItem>
-                
+
                 let updates = try context.fetch(updatesFetchRequest)
                 let newsItems = try context.fetch(newsItemsFetchRequest)
-                
+
                 #if !os(tvOS)
                 for update in updates
                 {
                     guard let storeApp = update.storeApp, let latestSupportedVersion = storeApp.latestSupportedVersion, latestSupportedVersion.isSupported else { continue }
-                    
+
                     if let previousUpdate = previousUpdates.first(where: { $0[#keyPath(InstalledApp.bundleIdentifier)] == update.bundleIdentifier })
                     {
                         // An update for this app was already available, so check whether the version or build version is different.
                         guard let previousVersion = previousUpdate[#keyPath(InstalledApp.storeApp.latestSupportedVersion.version)] else { continue }
-                        
+
                         // previousUpdate might not contain buildVersion, but if it does then map empty string to nil to match AppVersion.
                         let previousBuildVersion = previousUpdate[#keyPath(InstalledApp.storeApp.latestSupportedVersion._buildVersion)].map { $0.isEmpty ? nil : "" }
-                        
+
                         // Only show notification if previous latestSupportedVersion does not _exactly_ match current latestSupportedVersion.
                         guard previousVersion != latestSupportedVersion.version || previousBuildVersion != latestSupportedVersion.buildVersion  else { continue }
                     }
-                    
+
                     let content = UNMutableNotificationContent()
                     content.title = NSLocalizedString("New Update Available", comment: "")
                     content.body = String(format: NSLocalizedString("%@ %@ is now available for download.", comment: ""), update.name, latestSupportedVersion.localizedVersion)
                     content.sound = .default
-                    
+
                     let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
                     UNUserNotificationCenter.current().add(request)
                 }
-                
+
                 for newsItem in newsItems
                 {
                     guard !previousNewsItems.contains(where: { $0[#keyPath(NewsItem.identifier)] == newsItem.identifier }) else { continue }
                     guard !newsItem.isSilent else { continue }
-                    
+
                     let content = UNMutableNotificationContent()
-                    
+
                     if let app = newsItem.storeApp
                     {
                         content.title = String(format: NSLocalizedString("%@ News", comment: ""), app.name)
@@ -431,10 +408,10 @@ private extension AppDelegate
                     {
                         content.title = NSLocalizedString("SideStore News", comment: "")
                     }
-                    
+
                     content.body = newsItem.title
                     content.sound = .default
-                    
+
                     let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
                     UNUserNotificationCenter.current().add(request)
                 }
@@ -454,7 +431,7 @@ private extension AppDelegate
                 DispatchQueue.main.async {
                     UIApplication.shared.applicationIconBadgeNumber = updates.count
                 }
-                
+
                 completionHandler(.success(sources))
             }
             catch
@@ -471,7 +448,7 @@ private extension AppDelegate {
         NSSetUncaughtExceptionHandler { exception in
             // Clear handler immediately so execution can never recurse under any circumstance
             NSSetUncaughtExceptionHandler(nil)
-            
+
             let stackTrace = exception.callStackSymbols.joined(separator: "\n")
             let message = """
             \n===================================================
@@ -479,27 +456,27 @@ private extension AppDelegate {
             ===================================================
               • Name: \(exception.name.rawValue)
               • Reason: \(exception.reason ?? "Unknown")
-            
+
             Call Stack:
             \(stackTrace)
             ===================================================\n
             """
-            
+
             debugLog(message)
-            
+
             // Write directly to stderr to bypass Swift formatting/logger abstractions
             fputs(message, stderr)
             fflush(stderr)
-            
+
             // Also write to NSLog (Apple System Log)
             NSLog("%@", message)
         }
-        
+
         let fatalSignals = [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGTRAP]
         for sig in fatalSignals {
             signal(sig) { signalNumber in
                 signal(signalNumber, SIG_DFL)
-                
+
                 let signalName: String
                 switch signalNumber {
                 case SIGABRT: signalName = "SIGABRT (Abort/Assertion Failure)"
@@ -510,64 +487,61 @@ private extension AppDelegate {
                 case SIGTRAP: signalName = "SIGTRAP (Trace Trap)"
                 default: signalName = "Signal \(signalNumber)"
                 }
-                
+
                 let stackTrace = Thread.callStackSymbols.joined(separator: "\n")
                 let message = """
                 \n===================================================
                 |             UNCAUGHT FATAL SIGNAL               |
                 ===================================================
                   • Signal: \(signalName)
-                
+
                 Call Stack:
                 \(stackTrace)
                 ===================================================\n
                 """
-                
+
                 debugLog(message)
                 fputs(message, stderr)
                 fflush(stderr)
                 NSLog("%@", message)
-                
+
                 raise(signalNumber)
             }
         }
     }
-    
-}
 
-extension AppDelegate {
-    nonisolated static func reconcileSelfReinstallationIfNeeded() {
+    static func reconcileSelfReinstallationIfNeeded() {
         guard let appGroup = Bundle.main.altstoreAppGroup,
               let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
             debugLog("[AppDelegate] reconcileSelfReinstallation: Failed to get App Group container.")
             return
         }
-        
+
         let jsonURL = containerURL.appendingPathComponent("StagedSelfReinstall.json")
         guard FileManager.default.fileExists(atPath: jsonURL.path) else {
             debugLog("[AppDelegate] reconcileSelfReinstallation: No staged self-reinstall metadata file found at \(jsonURL.path).")
             return
         }
-        
+
         defer {
             try? FileManager.default.removeItem(at: jsonURL)
         }
-        
+
         guard let jsonData = try? Data(contentsOf: jsonURL),
               let stagedData = (try? JSONSerialization.jsonObject(with: jsonData, options: [])) as? [String: Any] else {
             debugLog("[AppDelegate] reconcileSelfReinstallation: Failed to read StagedSelfReinstall.json.")
             return
         }
-        
+
         let lastBundlePath = stagedData["lastBundlePath"] as? String
         let currBundlePath = Bundle.main.bundlePath
         debugLog("[AppDelegate] reconcileSelfReinstallation: Current BundlePath: '\(currBundlePath)', Last BundlePath: '\(lastBundlePath ?? "nil")'")
-        
+
         if let lastBundlePath, currBundlePath != lastBundlePath {
             debugLog("[AppDelegate] reconcileSelfReinstallation: App reinstallation confirmed (BundlePath changed)! Applying staged updates to SideStore app in database.")
             let context = DatabaseManager.shared.persistentContainer.newBackgroundContext()
             context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-            
+
             var didSave = false
             context.performAndWait {
                 do {
@@ -584,8 +558,12 @@ extension AppDelegate {
                     debugLog("[AppDelegate] reconcileSelfReinstallation: CoreData error during save: \(error)")
                 }
             }
-            
-            // The assistant does not ship the upstream widget extension.
+
+            if didSave {
+                Task {
+                    await WidgetDataManager.publishCurrentInstalledApps(in: context)
+                }
+            }
         } else {
             debugLog("[AppDelegate] reconcileSelfReinstallation: BundlePath matched pre-installation path. Reinstallation was not completed or failed.")
         }

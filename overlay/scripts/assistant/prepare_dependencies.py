@@ -33,9 +33,15 @@ def main():
         source(dependency["repository"], dependency["commit"], ROOT / dependency["path"])
     for patch in lock.get("patches", []):
         source_file = ROOT / "patches/SideSign" / patch["path"]
-        if hashlib.sha256(source_file.read_bytes()).hexdigest() != patch["sha256"]:
+        # Git's canonical blob uses LF even when a Windows checkout expands
+        # Swift files to CRLF. Verify and copy the canonical bytes so the lock
+        # is stable across the Windows development host and macOS CI runner.
+        patch_data = source_file.read_bytes().replace(b"\r\n", b"\n")
+        if hashlib.sha256(patch_data).hexdigest() != patch["sha256"]:
             raise RuntimeError(f"Pinned patch checksum mismatch: {patch['path']}")
-        shutil.copyfile(source_file, ROOT / "Dependencies/SideSign" / patch["path"])
+        destination = ROOT / "Dependencies/SideSign" / patch["path"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(patch_data)
     vendor = ROOT / "Vendor/idevice"
     library = vendor / "libidevice_ffi.a"
     if not library.exists():

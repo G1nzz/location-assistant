@@ -60,4 +60,5 @@ cp docs/0.2.0-重构说明.md .build/artifacts/
 cp docs/0.2.1-内部审查.md docs/0.2.2-开发者服务准备.md docs/0.2.3-映像提前下载与诊断.md .build/artifacts/
 cp docs/0.2.4-续签私钥保留与回执.md .build/artifacts/
 cp docs/0.2.5-本地开发者映像.md .build/artifacts/
+cp docs/0.2.6-iPadOS-27-兼容性修复.md .build/artifacts/
 echo 'IPA generated; on-device validation is still required.'
