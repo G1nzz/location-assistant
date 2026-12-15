@@ -13,13 +13,12 @@ extension AppManager {
         let dbContext = DatabaseManager.shared.persistentContainer.newBackgroundContext()
         let group = RefreshGroup(dbContext: dbContext)
         let bundleIdentifier = installedApp.bundleIdentifier
-        let appName = installedApp.name
         let objectID = installedApp.objectID
 
         // Install the callback before loading the cross-context Core Data object
         // and before starting the asynchronous refresh, including fast failures.
         group.completionHandler = { results in
-            completion(results[bundleIdentifier] ?? .failure(OperationError.appNotFound(name: appName)))
+            completion(results[bundleIdentifier] ?? .failure(OperationError.noInstalledApps))
         }
 
         var app: InstalledApp?
@@ -33,7 +32,7 @@ extension AppManager {
         }
 
         guard let app else {
-            let error = fetchError ?? OperationError.appNotFound(name: appName)
+            let error = fetchError ?? OperationError.noInstalledApps
             group.error = error
             group.completionHandler?([bundleIdentifier: .failure(error)])
             return group

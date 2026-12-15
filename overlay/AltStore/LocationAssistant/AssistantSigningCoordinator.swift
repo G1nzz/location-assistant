@@ -93,7 +93,6 @@ final class AssistantSigningCoordinator: ObservableObject {
         try await DatabaseManager.shared.start()
         if !databasePrepared {
             await Task.detached(priority: .utility) {
-                AppDelegate.reconcileSelfReinstallationIfNeeded()
                 // Do not run upstream maintenance here. Its first legacy pass
                 // clears the keychain, including a certificate imported before
                 // this lazily initialized signing database was ever opened.
@@ -105,7 +104,9 @@ final class AssistantSigningCoordinator: ObservableObject {
     private func prepareRuntime() async throws {
         status = "正在准备本设备续签记录…"
         try await prepareDatabase()
-        guard let pairing = PairingFileManager.shared.fetchPairingFile() else { throw OperationError.invalidPairingFile() }
+        guard let pairing = PairingFileManager.shared.fetchPairingFile() else {
+            throw OperationError.pairingNotComplete(reason: "请先导入本设备配对文件")
+        }
         _ = try AssistantPairingPolicy.normalize(Data(pairing.utf8), expectedUDID: Bundle.main.object(forInfoDictionaryKey: "ALTDeviceID") as? String)
         status = "正在连接本设备续签服务…"
         // A changed pairing file/IP or a prior failed connection must not reuse a
@@ -151,7 +152,7 @@ final class AssistantSigningCoordinator: ObservableObject {
             Task {
                 do {
                     try await self.prepareRuntime()
-                    guard let app = InstalledApp.fetchAltStore(in: DatabaseManager.shared.viewContext) else { throw OperationError.appNotFound(name: "定位助手") }
+                    guard let app = InstalledApp.fetchAltStore(in: DatabaseManager.shared.viewContext) else { throw OperationError.noInstalledApps }
                     self.status = "正在刷新自身签名…"
                     let group = AppManager.shared.refreshSelfForAssistant(app, presentingViewController: controller) { [weak self] result in
                         DispatchQueue.main.async {

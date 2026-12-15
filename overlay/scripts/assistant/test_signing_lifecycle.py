@@ -34,12 +34,10 @@ final class DatabaseManager {
         if Fixture.databaseFails { throw ExpectedFailure.database }
     }
 }
-enum AppDelegate {
-    static func reconcileSelfReinstallationIfNeeded() { Fixture.reconciliations += 1 }
-}
 final class MaintenanceManager {
     static let shared = MaintenanceManager()
     func performMaintenanceIfNeeded() async {
+        Fixture.reconciliations += 1
         Keychain.shared.certificate = Data()
         Keychain.shared.account = Data()
     }
@@ -61,9 +59,9 @@ MAIN = r'''
         verify(key.certificate == Data([1, 2, 3]), "Imported private key was deleted during signing bootstrap")
         verify(key.account == Data([4]), "Saved login credentials were deleted during signing bootstrap")
         try await owner.prepareDatabase()
-        verify(Fixture.reconciliations == 1, "Reconciliation repeated within one signing session")
+        verify(Fixture.reconciliations == 0, "Bootstrap unexpectedly ran destructive upkeep")
         try await BootstrapOwner().prepareDatabase()
-        verify(Fixture.reconciliations == 2, "A new coordinator must reconcile staged self-reinstallation")
+        verify(Fixture.reconciliations == 0, "A new coordinator unexpectedly ran destructive upkeep")
         verify(key.pairing == Data([5]) && key.favorites == Data([6]), "Bootstrap changed pairing or favorites")
 
         Fixture.databaseFails = true
@@ -73,11 +71,11 @@ MAIN = r'''
             verify(false, "Database error was hidden")
         } catch ExpectedFailure.database {}
         verify(!retry.databasePrepared, "Failed initialization must remain retryable")
-        verify(Fixture.reconciliations == 2, "Reconciliation ran before database initialization succeeded")
+        verify(Fixture.reconciliations == 0, "Maintenance ran before database initialization succeeded")
         verify(key.certificate == Data([1, 2, 3]) && key.account == Data([4]), "Failed initialization erased credentials")
         Fixture.databaseFails = false
         try await retry.prepareDatabase()
-        verify(retry.databasePrepared && Fixture.reconciliations == 3, "Retry did not finish initialization")
+        verify(retry.databasePrepared && Fixture.reconciliations == 0, "Retry did not finish safely")
         verify(key.certificate == Data([1, 2, 3]), "Retry erased the imported private key")
     }
 }
@@ -92,8 +90,8 @@ def main():
         'Pinned upstream maintenance behavior changed; re-review this regression test'
 
     baseline = bootstrap.replace(
-        'AppDelegate.reconcileSelfReinstallationIfNeeded()',
-        'AppDelegate.reconcileSelfReinstallationIfNeeded()\n                await MaintenanceManager.shared.performMaintenanceIfNeeded()',
+        'try await DatabaseManager.shared.start()',
+        'try await DatabaseManager.shared.start()\n        await MaintenanceManager.shared.performMaintenanceIfNeeded()',
     )
     build = ROOT / '.build'
     build.mkdir(exist_ok=True)
