@@ -27,13 +27,13 @@
       "repository": "SideStore/SideSign",
       "path": "Sources/Anisette/AnisetteSocketDeadline.swift",
       "description": "Local review patch: bounded/cancellable WebSocket provisioning",
-      "sha256": "c391d5875ed14d0f2c84ffa140d7374fda5a959127f0b6f16ba7e240a784ae0d"
+      "sha256": "f7db74011cc4ca8e2f252def3704cc2b6506be53f340e85e77599bd78903ff8a"
     },
     {
       "repository": "SideStore/SideSign",
       "path": "Sources/Anisette/RemoteAnisetteDataProvider.swift",
       "description": "Local review patch: bounded/cancellable WebSocket provisioning",
-      "sha256": "5798f5d32510e93fa9589c953e5dd0517b29963e03e93b003d32cd4f25f4efe7"
+      "sha256": "9d53a88676d5d3adea2e0a40208e0bb6b35401ca249471bbb9a79837f30dd313"
     }
   ],
   "swiftpm_resolved_sha256": "6d7132654332f9ba8c22dcf5cb79d8f1016f532a9e89cc4bba1e87bac27cfadc",
